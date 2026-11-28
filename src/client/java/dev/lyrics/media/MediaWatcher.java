@@ -21,7 +21,7 @@ import java.util.Locale;
 
 /** Reads Windows media sessions (SMTC) through a tiny PowerShell helper. */
 public final class MediaWatcher {
-    public record Session(String app, String title, String artist, long pos, long dur, boolean playing, long atNanos) {
+    public record Session(String app, String title, String artist, long pos, long dur, boolean playing, String cover, long atNanos) {
         public long positionNow() {
             long p = playing ? pos + (System.nanoTime() - atNanos) / 1_000_000L : pos;
             if (dur > 0 && p > dur) p = dur;
@@ -94,7 +94,7 @@ public final class MediaWatcher {
             for (JsonElement e : arr) {
                 JsonObject o = e.getAsJsonObject();
                 list.add(new Session(str(o, "app"), str(o, "title"), str(o, "artist"),
-                        lng(o, "pos"), lng(o, "dur"), o.has("playing") && o.get("playing").getAsBoolean(), now));
+                        lng(o, "pos"), lng(o, "dur"), o.has("playing") && o.get("playing").getAsBoolean(), str(o, "cover"), now));
             }
             sessions = list;
         } catch (Exception ignored) {
@@ -124,6 +124,37 @@ public final class MediaWatcher {
             if (best == null || (s.playing() && !best.playing())) best = s;
         }
         return best;
+    }
+
+    // ---------------------------------------------------------------- управление плеером
+
+    private Path cmdPath() {
+        return FabricLoader.getInstance().getConfigDir().resolve("yandexlyrics-cmd.txt");
+    }
+
+    private void send(String cmd, String app, long arg) {
+        if (!isWindows() || app == null || app.isBlank()) return;
+        try {
+            Path tmp = cmdPath().resolveSibling("yandexlyrics-cmd.tmp");
+            Files.writeString(tmp, cmd + "|" + app + "|" + arg);
+            Files.move(tmp, cmdPath(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            YandexLyricsMod.LOG.warn("Can't send media command", e);
+        }
+    }
+
+    public void playPause(Session s) { if (s != null) send("playpause", s.app(), 0); }
+
+    public void next(Session s) { if (s != null) send("next", s.app(), 0); }
+
+    public void previous(Session s) { if (s != null) send("prev", s.app(), 0); }
+
+    public void seek(Session s, long ms) { if (s != null) send("seek", s.app(), ms); }
+
+    public Path coverFile(Session s) {
+        if (s == null || s.cover() == null || s.cover().isBlank()) return null;
+        Path p = FabricLoader.getInstance().getConfigDir().resolve(s.cover());
+        return Files.exists(p) ? p : null;
     }
 
     public List<String> debugApps() {

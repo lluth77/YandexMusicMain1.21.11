@@ -16,13 +16,24 @@ public final class LyricsConfig {
             new Theme("Мята", 0x3DFFB0, 0x2EC8FF),
             new Theme("Фиолет", 0xC084FC, 0x6C7BFF),
             new Theme("Лайм", 0xE6FF3D, 0x3DFF7A),
-            new Theme("Лёд", 0xFFFFFF, 0x9AD7FF)
+            new Theme("Лёд", 0xFFFFFF, 0x9AD7FF),
+            new Theme("Океан", 0x4FACFE, 0x00F2FE),
+            new Theme("Золото", 0xFFD86F, 0xFC6262),
+            new Theme("Вишня", 0xFF512F, 0xDD2476),
+            new Theme("Сакура", 0xFFC3E0, 0xFF8FB8),
+            new Theme("Лаванда", 0xA18CD1, 0xFBC2EB),
+            new Theme("Изумруд", 0x11998E, 0x38EF7D)
     };
+
+    public static final int MODE_WORLD = 0, MODE_HUD = 1;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static LyricsConfig instance;
 
     public boolean enabled = true;
+    /** 0 — строки висят в мире (3D), 1 — строки на экране (HUD). Показывается только выбранный режим. */
+    public int displayMode = MODE_WORLD;
+    public float hudY = 0.72f;
     public int theme = 0;
     public float scale = 0.8f;
     public int opacity = 100;
@@ -75,6 +86,8 @@ public final class LyricsConfig {
 
     public void clamp() {
         theme = Math.floorMod(theme, THEMES.length);
+        displayMode = displayMode == MODE_HUD ? MODE_HUD : MODE_WORLD;
+        hudY = Math.max(0.1f, Math.min(0.95f, hudY));
         scale = Math.max(0.3f, Math.min(2.5f, scale));
         opacity = Math.max(10, Math.min(100, opacity));
         lines = Math.max(1, Math.min(9, lines));
@@ -89,7 +102,7 @@ public final class LyricsConfig {
 
     public void reset() {
         LyricsConfig d = new LyricsConfig();
-        enabled = d.enabled; theme = d.theme; scale = d.scale; opacity = d.opacity; lines = d.lines;
+        enabled = d.enabled; displayMode = d.displayMode; hudY = d.hudY; theme = d.theme; scale = d.scale; opacity = d.opacity; lines = d.lines;
         spacing = d.spacing; karaoke = d.karaoke; panel = d.panel; showTrack = d.showTrack;
         onlyYandex = d.onlyYandex; pinned = d.pinned; worldAligned = d.worldAligned; distance = d.distance; height = d.height;
         offsetX = d.offsetX; followSpeed = d.followSpeed; syncMs = d.syncMs;
