@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "yandexlyrics",
+  "version": "${version}",
+  "name": "Yandex Lyrics 3D",
+  "description": "Synced lyrics of the track playing in Yandex Music, floating in your world. Settings on End.",
+  "authors": ["you"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.lyrics.YandexLyricsMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
