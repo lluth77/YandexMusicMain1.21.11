@@ -7,8 +7,8 @@ import dev.lyrics.YandexLyricsMod;
 import dev.lyrics.gui.Ui;
 import dev.lyrics.lyrics.LyricsService;
 import dev.lyrics.media.MediaWatcher;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -53,7 +53,7 @@ public final class LyricsRenderer {
     private LyricsRenderer() {}
 
     public static void init() {
-        WorldRenderEvents.LAST.register(LyricsRenderer::render);
+        WorldRenderEvents.END_MAIN.register(LyricsRenderer::render);
     }
 
     public static void setDemo(boolean on) {
@@ -121,7 +121,7 @@ public final class LyricsRenderer {
             dispPos += (idx - dispPos) * (1f - (float) Math.exp(-dt * 9f));
         }
 
-        Camera cam = ctx.camera();
+        Camera cam = mc.gameRenderer.getMainCamera();
         Vec3 cp = cam.getPosition();
         float ty = cam.getYRot();
         if (!yawInit) {
@@ -139,7 +139,7 @@ public final class LyricsRenderer {
             pinAnchor = null;
         }
 
-        PoseStack ps = ctx.matrixStack();
+        PoseStack ps = ctx.matrices();
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
         Font font = mc.font;
         LyricsConfig.Theme th = Ui.th();

@@ -7,6 +7,8 @@ import dev.lyrics.render.LyricsRenderer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -144,8 +146,8 @@ public class SettingsScreen extends Screen {
         int lmx = mx - slide;
 
         LyricsConfig.Theme th = Ui.th();
-        g.pose().pushPose();
-        g.pose().translate(slide, 0, 0);
+        g.pose().pushMatrix();
+        g.pose().translate((float) slide, 0f);
 
         // panel
         Ui.rrect(g, PX - 1, PY - 1, PW + 2, PH + 2, 15, Ui.argb(0.35f, th.b()));
@@ -153,11 +155,11 @@ public class SettingsScreen extends Screen {
         Ui.hgrad(g, PX + 16, PY + 1, PW - 32, 2, th.a(), th.b(), 1f);
 
         // header
-        g.pose().pushPose();
-        g.pose().translate(PX + 18, PY + 14, 0);
-        g.pose().scale(1.7f, 1.7f, 1f);
+        g.pose().pushMatrix();
+        g.pose().translate(PX + 18, PY + 14);
+        g.pose().scale(1.7f, 1.7f);
         g.drawString(font, Ui.gradient("Lyrics 3D", th.a(), th.b()), 0, 0, 0xFFFFFFFF, true);
-        g.pose().popPose();
+        g.pose().popMatrix();
         g.drawString(font, "Текст песен прямо в твоём мире", PX + 18, PY + 40, 0xFF8A8AA0, false);
 
         // now playing chip
@@ -190,13 +192,15 @@ public class SettingsScreen extends Screen {
         String foot = "End — закрыть   Home — вкл/выкл   Insert — закрепить";
         g.drawString(font, foot, PX + (PW - font.width(foot)) / 2, PY + PH - 16, 0xFF60607A, false);
 
-        g.pose().popPose();
+        g.pose().popMatrix();
     }
 
     // ------------------------------------------------------------------ input
 
     @Override
-    public boolean mouseClicked(double mx, double my, int btn) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mx = event.x(), my = event.y();
+        int btn = event.button();
         double lx = mx - slide;
         if (btn == 0) {
             int tw = (PW - 36 - 8) / 3;
@@ -217,27 +221,28 @@ public class SettingsScreen extends Screen {
                 }
             }
         }
-        return super.mouseClicked(mx, my, btn);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double mx, double my, int btn, double dx, double dy) {
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        double mx = event.x();
         if (active != null) {
             active.drag(mx - slide);
             return true;
         }
-        return super.mouseDragged(mx, my, btn, dx, dy);
+        return super.mouseDragged(event, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(double mx, double my, int btn) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         if (active != null) {
             active.release();
             active = null;
             cfg.save();
             return true;
         }
-        return super.mouseReleased(mx, my, btn);
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -253,12 +258,12 @@ public class SettingsScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int key, int scancode, int mods) {
-        if (key == GLFW.GLFW_KEY_END) {
+    public boolean keyPressed(KeyEvent event) {
+        if (event.key() == GLFW.GLFW_KEY_END) {
             onClose();
             return true;
         }
-        return super.keyPressed(key, scancode, mods);
+        return super.keyPressed(event);
     }
 
     // ------------------------------------------------------------------ controls
