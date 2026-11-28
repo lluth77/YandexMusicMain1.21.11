@@ -14,7 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -122,8 +122,8 @@ public final class LyricsRenderer {
         }
 
         Camera cam = mc.gameRenderer.getMainCamera();
-        Vec3 cp = cam.getPosition();
-        float ty = cam.getYRot();
+        Vec3 cp = cam.position();
+        float ty = cam.yRot();
         if (!yawInit) {
             yaw = ty;
             yawInit = true;
@@ -158,7 +158,7 @@ public final class LyricsRenderer {
 
         // ---- panel + progress bar
         {
-            VertexConsumer vc = buf.getBuffer(RenderType.textBackgroundSeeThrough());
+            VertexConsumer vc = buf.getBuffer(RenderTypes.textBackgroundSeeThrough());
             Matrix4f pm = ps.last().pose();
             if (cfg.panel) {
                 roundedRect(vc, pm, -PANEL_W / 2, top, PANEL_W / 2, bottom, 9f, Ui.argb(0.58f * ga, 0x0B0B14));
@@ -173,7 +173,7 @@ public final class LyricsRenderer {
                             Ui.argb(0.95f * ga, Ui.mix(th.a(), th.b(), t)));
                 }
             }
-            buf.endBatch(RenderType.textBackgroundSeeThrough());
+            buf.endBatch(RenderTypes.textBackgroundSeeThrough());
         }
 
         // ---- text
