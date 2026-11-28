@@ -14,7 +14,7 @@ public final class LyricsConfig {
             new Theme("Неон", 0xFF3D9A, 0x2EF2FF),
             new Theme("Закат", 0xFFB347, 0xFF3D6E),
             new Theme("Мята", 0x3DFFB0, 0x2EC8FF),
-            new Theme("Виолет", 0xC084FC, 0x6C7BFF),
+            new Theme("Фиолет", 0xC084FC, 0x6C7BFF),
             new Theme("Лайм", 0xE6FF3D, 0x3DFF7A),
             new Theme("Лёд", 0xFFFFFF, 0x9AD7FF)
     };
@@ -33,6 +33,7 @@ public final class LyricsConfig {
     public boolean showTrack = true;
     public boolean onlyYandex = true;
     public boolean pinned = false;
+    public boolean worldAligned = true;
     public float distance = 4f;
     public float height = 0.4f;
     public float offsetX = 0f;
@@ -90,7 +91,7 @@ public final class LyricsConfig {
         LyricsConfig d = new LyricsConfig();
         enabled = d.enabled; theme = d.theme; scale = d.scale; opacity = d.opacity; lines = d.lines;
         spacing = d.spacing; karaoke = d.karaoke; panel = d.panel; showTrack = d.showTrack;
-        onlyYandex = d.onlyYandex; pinned = d.pinned; distance = d.distance; height = d.height;
+        onlyYandex = d.onlyYandex; pinned = d.pinned; worldAligned = d.worldAligned; distance = d.distance; height = d.height;
         offsetX = d.offsetX; followSpeed = d.followSpeed; syncMs = d.syncMs;
     }
 }

@@ -21,20 +21,19 @@ import java.util.function.Supplier;
 
 /** Modern settings screen, opened with the End key. The world keeps rendering behind it as a live preview. */
 public class SettingsScreen extends Screen {
-    private static final int PX = 14, PY = 14, PW = 300, PH = 372;
-    private static final String[] TABS = {"Вид", "Позиция", "Прочее"};
+    private static final int PX = 0, PY = 0, PW = 700, PH = 420;
+    private static final String[] TABS = {"Внешний вид", "Положение", "Дополнительно"};
+    private float uiScale = 1f, uiX, uiY;
 
     private final LyricsConfig cfg = LyricsConfig.get();
     private final List<Ctl> ctls = new ArrayList<>();
     private final float[] tabHover = new float[3];
-    private final long openT = System.nanoTime();
     private long lastN;
     private int tab;
-    private int slide;
     private Ctl active;
 
     public SettingsScreen() {
-        super(Component.literal("Lyrics 3D"));
+        super(Component.literal("Настройки текста песен"));
     }
 
     @Override
@@ -63,7 +62,7 @@ public class SettingsScreen extends Screen {
 
     private void build() {
         ctls.clear();
-        int x = PX + 18, w = PW - 36, y = PY + 108;
+        int x = 278, w = 398, y = 108;
         switch (tab) {
             case 0 -> {
                 ctls.add(new ThemeRow(x, y, w));
@@ -91,6 +90,9 @@ public class SettingsScreen extends Screen {
                             if (cfg.pinned) LyricsRenderer.pinHere();
                         }));
                 y += 44;
+                ctls.add(new Toggle(x, y, w, "Перспектива мира (3D)", () -> cfg.worldAligned,
+                        v -> cfg.worldAligned = v));
+                y += 28;
                 ctls.add(slider(x, y, w, "Расстояние", 1, 12, 0.25f, () -> cfg.distance,
                         v -> cfg.distance = v, v -> String.format(Locale.ROOT, "%.2f м", v)));
                 y += 30;
@@ -140,58 +142,68 @@ public class SettingsScreen extends Screen {
         long n = System.nanoTime();
         float dt = lastN == 0 ? 0.016f : Math.min(0.1f, (n - lastN) / 1e9f);
         lastN = n;
-        float t = Math.min(1f, (n - openT) / 3.0e8f);
-        float e = 1f - (float) Math.pow(1f - t, 3);
-        slide = Math.round((1f - e) * -(PW + 24));
-        int lmx = mx - slide;
-
+        uiScale = Math.min(1.12f, Math.min((this.width - 24f) / PW, (this.height - 24f) / PH));
+        uiScale = Math.max(0.62f, uiScale);
+        uiX = (this.width - PW * uiScale) / 2f;
+        uiY = (this.height - PH * uiScale) / 2f;
+        int lmx = Math.round((mx - uiX) / uiScale);
+        int lmy = Math.round((my - uiY) / uiScale);
         LyricsConfig.Theme th = Ui.th();
-        g.pose().pushMatrix();
-        g.pose().translate((float) slide, 0f);
-
-        // panel
-        Ui.rrect(g, PX - 1, PY - 1, PW + 2, PH + 2, 15, Ui.argb(0.35f, th.b()));
-        Ui.rrect(g, PX, PY, PW, PH, 14, 0xE80E0E16);
-        Ui.hgrad(g, PX + 16, PY + 1, PW - 32, 2, th.a(), th.b(), 1f);
-
-        // header
-        g.pose().pushMatrix();
-        g.pose().translate(PX + 18, PY + 14);
-        g.pose().scale(1.7f, 1.7f);
-        g.drawString(font, Ui.gradient("Lyrics 3D", th.a(), th.b()), 0, 0, 0xFFFFFFFF, true);
-        g.pose().popMatrix();
-        g.drawString(font, "Текст песен прямо в твоём мире", PX + 18, PY + 40, 0xFF8A8AA0, false);
-
-        // now playing chip
         MediaWatcher.Session cur = YandexLyricsMod.WATCHER.current();
-        Ui.rrect(g, PX + 18, PY + 54, PW - 36, 20, 10, 0x30FFFFFF);
-        Ui.rrect(g, PX + 26, PY + 61, 6, 6, 3, cur != null ? (cur.playing() ? 0xFF3DFF7A : 0xFFFFC447) : 0xFF5A5A6E);
-        String chip = cur == null ? "Ничего не играет"
-                : (cur.artist().isBlank() ? "" : cur.artist() + " — ") + cur.title();
-        g.drawString(font, font.plainSubstrByWidth(chip, PW - 36 - 28), PX + 38, PY + 60, 0xFFE8E8F4, false);
+        g.pose().pushMatrix();
+        g.pose().translate(uiX, uiY);
+        g.pose().scale(uiScale, uiScale);
 
-        // tabs
-        int tw = (PW - 36 - 8) / 3;
-        for (int i = 0; i < 3; i++) {
-            int tx = PX + 18 + i * (tw + 4), ty = PY + 82;
-            boolean hot = lmx >= tx && lmx < tx + tw && my >= ty && my < ty + 18;
-            tabHover[i] += ((hot ? 1f : 0f) - tabHover[i]) * Math.min(1f, dt * 14f);
-            if (i == tab) {
-                Ui.rrect(g, tx, ty, tw, 18, 9, Ui.argb(0.95f, Ui.mix(th.a(), th.b(), 0.5f)));
-                g.drawString(font, TABS[i], tx + (tw - font.width(TABS[i])) / 2, ty + 5, 0xFF0B0B14, false);
-            } else {
-                Ui.rrect(g, tx, ty, tw, 18, 9, Ui.argb(0.08f + 0.12f * tabHover[i], 0xFFFFFF));
-                g.drawString(font, TABS[i], tx + (tw - font.width(TABS[i])) / 2, ty + 5,
-                        Ui.argb(1f, Ui.mix(0xA0A0B8, 0xFFFFFF, tabHover[i])), false);
-            }
+        Ui.rrect(g, 2, 2, PW - 4, PH - 4, 18, 0xD9080810);
+        Ui.rrect(g, 3, 3, PW - 6, PH - 6, 17, 0xE812111B);
+        Ui.hgrad(g, 22, 3, PW - 44, 2, th.a(), th.b(), 0.95f);
+
+        // Панель воспроизводимой музыки
+        Ui.rrect(g, 14, 14, 154, PH - 28, 15, 0xE91A1824);
+        g.drawString(font, Ui.gradient("♫  МУЗЫКА", th.a(), th.b()), 27, 27, 0xFFFFFFFF, false);
+        Ui.rrect(g, 26, 52, 130, 130, 10, 0xFF282532);
+        g.drawString(font, cur == null ? "♫" : "♪", 80, 104, 0xFFFFFFFF, false);
+        g.drawString(font, cur == null ? "Нет музыки" : font.plainSubstrByWidth(cur.title(), 122),
+                27, 194, 0xFFF4F1FA, false);
+        String artist = cur == null ? "Запусти плеер" : (cur.artist().isBlank() ? "Неизвестный исполнитель" : cur.artist());
+        g.drawString(font, font.plainSubstrByWidth(artist, 126), 27, 208, 0xFF9994A8, false);
+        Ui.rrect(g, 27, 239, 126, 3, 2, 0x55FFFFFF);
+        float progress = cur != null && cur.dur() > 0 ? Math.max(0f, Math.min(1f, cur.positionNow() / (float) cur.dur())) : 0f;
+        if (progress > 0) Ui.hgrad(g, 27, 239, Math.max(1, Math.round(126 * progress)), 3, th.a(), th.b(), 1f);
+        String status = cur == null ? "Ожидание музыки" : (cur.playing() ? "●  Сейчас играет" : "Ⅱ  Пауза");
+        g.drawString(font, font.plainSubstrByWidth(status, 118), 34, 296,
+                cur != null && cur.playing() ? 0xFF70E6A0 : 0xFFAAA5B8, false);
+        g.drawString(font, "Текст песен 3D", 27, 367, 0xFF777184, false);
+        g.drawString(font, "Windows • Fabric", 27, 382, 0xFF5F5B6C, false);
+
+        // Навигация
+        Ui.rrect(g, 178, 14, 88, PH - 28, 15, 0xA914121D);
+        g.drawString(font, "МЕНЮ", 191, 28, 0xFF777184, false);
+        String[] icons = {"◈", "⌖", "⚙"};
+        for (int i = 0; i < TABS.length; i++) {
+            int ty = 52 + i * 48;
+            boolean hot = lmx >= 184 && lmx <= 260 && lmy >= ty && lmy <= ty + 38;
+            tabHover[i] += (((hot ? 1f : 0f) - tabHover[i]) * Math.min(1f, dt * 14f));
+            if (i == tab) Ui.rrect(g, 184, ty, 76, 38, 10, Ui.argb(0.95f, Ui.mix(th.a(), th.b(), 0.45f)));
+            else if (hot) Ui.rrect(g, 184, ty, 76, 38, 10, 0x22FFFFFF);
+            int color = i == tab ? 0xFF111019 : 0xFFB8B3C5;
+            g.drawString(font, icons[i], 194, ty + 12, color, false);
+            g.drawString(font, TABS[i], 211, ty + 13, color, false);
         }
 
-        for (Ctl c : ctls) c.render(g, font, lmx, my, dt);
-
-        // footer
-        String foot = "End — закрыть   Home — вкл/выкл   Insert — закрепить";
-        g.drawString(font, foot, PX + (PW - font.width(foot)) / 2, PY + PH - 16, 0xFF60607A, false);
-
+        // Область настроек
+        Ui.rrect(g, 276, 14, 410, PH - 28, 15, 0xD91B1925);
+        g.drawString(font, "НАСТРОЙКИ", 294, 27, 0xFF8A8499, false);
+        g.drawString(font, TABS[tab], 294, 47, 0xFFF5F2FA, true);
+        String sub = tab == 0 ? "Настрой внешний вид текста в игровом мире"
+                : tab == 1 ? "Выбери, где и как располагаются строки"
+                : "Дополнительные параметры и синхронизация";
+        g.drawString(font, sub, 294, 64, 0xFF898397, false);
+        Ui.rrect(g, 294, 88, 374, 1, 1, 0x28FFFFFF);
+        for (Ctl c : ctls) c.render(g, font, lmx, lmy, dt);
+        g.drawString(font, "END  Закрыть", 294, 389, 0xFF777184, false);
+        g.drawString(font, "HOME  Текст", 425, 389, 0xFF777184, false);
+        g.drawString(font, "INSERT  Закрепить", 548, 389, 0xFF777184, false);
         g.pose().popMatrix();
     }
 
@@ -201,12 +213,12 @@ public class SettingsScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mx = event.x(), my = event.y();
         int btn = event.button();
-        double lx = mx - slide;
+        double lx = (mx - uiX) / uiScale;
+        double ly = (my - uiY) / uiScale;
         if (btn == 0) {
-            int tw = (PW - 36 - 8) / 3;
             for (int i = 0; i < 3; i++) {
-                int tx = PX + 18 + i * (tw + 4), ty = PY + 82;
-                if (lx >= tx && lx < tx + tw && my >= ty && my < ty + 18) {
+                int ty = 52 + i * 48;
+                if (lx >= 184 && lx <= 260 && ly >= ty && ly <= ty + 38) {
                     if (tab != i) {
                         tab = i;
                         build();
@@ -215,7 +227,7 @@ public class SettingsScreen extends Screen {
                 }
             }
             for (Ctl c : new ArrayList<>(ctls)) {
-                if (c.in(lx, my) && c.click(lx, my)) {
+                if (c.in(lx, ly) && c.click(lx, ly)) {
                     active = c;
                     return true;
                 }
@@ -228,7 +240,7 @@ public class SettingsScreen extends Screen {
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
         double mx = event.x();
         if (active != null) {
-            active.drag(mx - slide);
+            active.drag((mx - uiX) / uiScale);
             return true;
         }
         return super.mouseDragged(event, dx, dy);
@@ -247,9 +259,10 @@ public class SettingsScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double hx, double vy) {
-        double lx = mx - slide;
+        double lx = (mx - uiX) / uiScale;
+        double ly = (my - uiY) / uiScale;
         for (Ctl c : ctls) {
-            if (c.in(lx, my) && c.scroll(vy)) {
+            if (c.in(lx, ly) && c.scroll(vy)) {
                 cfg.save();
                 return true;
             }

@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +21,10 @@ public class YandexLyricsMod implements ClientModInitializer {
     public static final MediaWatcher WATCHER = new MediaWatcher();
     public static final LyricsService LYRICS = new LyricsService();
 
+    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
+            Identifier.fromNamespaceAndPath("yandexlyrics", "main")
+    );
+
     @Override
     public void onInitializeClient() {
         LyricsConfig cfg = LyricsConfig.get();
@@ -27,11 +32,11 @@ public class YandexLyricsMod implements ClientModInitializer {
         LyricsRenderer.init();
 
         KeyMapping settings = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.yandexlyrics.settings", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_END, "key.categories.yandexlyrics"));
+                "key.yandexlyrics.settings", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_END, CATEGORY));
         KeyMapping toggle = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.yandexlyrics.toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_HOME, "key.categories.yandexlyrics"));
+                "key.yandexlyrics.toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_HOME, CATEGORY));
         KeyMapping pin = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.yandexlyrics.pin", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_INSERT, "key.categories.yandexlyrics"));
+                "key.yandexlyrics.pin", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_INSERT, CATEGORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             LYRICS.update(WATCHER.current());

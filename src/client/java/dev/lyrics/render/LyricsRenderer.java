@@ -1,6 +1,7 @@
 package dev.lyrics.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.lyrics.LyricsConfig;
 import dev.lyrics.YandexLyricsMod;
@@ -14,7 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -46,6 +47,7 @@ public final class LyricsRenderer {
     private static long lastN;
     private static Vec3 pinAnchor;
     private static Vec3 lastAnchor;
+    private static float pinYaw;
     private static float dispPos;
     private static float vis;
     private static List<LyricsService.Line> lastLines;
@@ -63,6 +65,7 @@ public final class LyricsRenderer {
     /** Pin the board where it currently floats. */
     public static void pinHere() {
         pinAnchor = lastAnchor;
+        pinYaw = yaw;
     }
 
     private static Vec3 computeAnchor(Vec3 cp, float yawDeg, LyricsConfig c) {
@@ -122,8 +125,8 @@ public final class LyricsRenderer {
         }
 
         Camera cam = mc.gameRenderer.getMainCamera();
-        Vec3 cp = cam.getPosition();
-        float ty = cam.getYRot();
+        Vec3 cp = cam.position();
+        float ty = cam.yRot();
         if (!yawInit) {
             yaw = ty;
             yawInit = true;
@@ -132,9 +135,14 @@ public final class LyricsRenderer {
         }
         Vec3 anchor = computeAnchor(cp, yaw, cfg);
         lastAnchor = anchor;
+        float boardYaw = yaw;
         if (cfg.pinned) {
-            if (pinAnchor == null) pinAnchor = anchor;
+            if (pinAnchor == null) {
+                pinAnchor = anchor;
+                pinYaw = yaw;
+            }
             anchor = pinAnchor;
+            boardYaw = pinYaw;
         } else {
             pinAnchor = null;
         }
@@ -147,7 +155,13 @@ public final class LyricsRenderer {
 
         ps.pushPose();
         ps.translate(anchor.x - cp.x, anchor.y - cp.y, anchor.z - cp.z);
-        ps.mulPose(cam.rotation());
+        if (cfg.worldAligned) {
+            // Плоскость текста ориентирована в игровом мире: видна с перспективой,
+            // а не всегда развёрнута прямо к экрану.
+            ps.mulPose(Axis.YP.rotationDegrees(180f - boardYaw));
+        } else {
+            ps.mulPose(cam.rotation());
+        }
         float sc = 0.02f * cfg.scale;
         ps.scale(sc, -sc, sc);
 
@@ -158,7 +172,7 @@ public final class LyricsRenderer {
 
         // ---- panel + progress bar
         {
-            VertexConsumer vc = buf.getBuffer(RenderType.textBackgroundSeeThrough());
+            VertexConsumer vc = buf.getBuffer(RenderTypes.textBackgroundSeeThrough());
             Matrix4f pm = ps.last().pose();
             if (cfg.panel) {
                 roundedRect(vc, pm, -PANEL_W / 2, top, PANEL_W / 2, bottom, 9f, Ui.argb(0.58f * ga, 0x0B0B14));
@@ -173,7 +187,7 @@ public final class LyricsRenderer {
                             Ui.argb(0.95f * ga, Ui.mix(th.a(), th.b(), t)));
                 }
             }
-            buf.endBatch(RenderType.textBackgroundSeeThrough());
+            buf.endBatch(RenderTypes.textBackgroundSeeThrough());
         }
 
         // ---- text
